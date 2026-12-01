@@ -481,6 +481,26 @@ td small { display: block; margin-top: 3px; color: #9ca69f; font-size: 8px; }
   background: #a82d23;
 }
 
+.admin-form {
+  padding: 20px 24px 24px;
+}
+
+.admin-form .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  align-items: end;
+}
+
+.admin-form .form-field input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-form .form-actions {
+  grid-column: 1 / -1;
+}
+
 @media print {
   .sidebar, .topbar, .page-heading, .toolbar, .page-footer, .button { display: none !important; }
   .main-area { margin: 0; }

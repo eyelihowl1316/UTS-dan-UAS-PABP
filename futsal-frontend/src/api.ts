@@ -27,12 +27,20 @@ export interface AuthUser {
   id: number;
   name: string;
   email: string;
-  role: "admin" | "staff";
+  role: "owner" | "admin" | "customer";
 }
 
 export interface LoginResponse {
   user: AuthUser;
   token: string;
+}
+
+export interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  role: "admin";
+  created_at: string;
 }
 
 http.interceptors.request.use((config) => {
@@ -114,12 +122,6 @@ export const api = {
         method: "POST",
         data: { email, password },
       }),
-
-      register: (name: string, email: string, password: string) =>
-        request<LoginResponse>("/api/auth/register", {
-          method: "POST",
-          data: { name, email, password },
-        }),
   },
 
   fields: {
@@ -168,6 +170,12 @@ export const api = {
   profile: {
     get: () => request<Profile>("/api/profile"),
     update: (body: Profile) => send<Profile>("/api/profile", "PUT", body),
+  },
+  admins: {
+    list: () => request<AdminUser[]>("/api/owner/admins"),
+    create: (body: { name: string; email: string; password: string }) =>
+      send<AdminUser>("/api/owner/admins", "POST", body),
+    remove: (id: number) => send<null>(`/api/owner/admins/${id}`, "DELETE"),
   },
   summary: (today: string) =>
     request<Summary>(`/api/reports/summary?today=${today}`),

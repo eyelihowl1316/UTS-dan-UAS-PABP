@@ -61,8 +61,8 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL,
     email TEXT NOT NULL UNIQUE,
     password TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'admin'
-        CHECK (role IN ('admin', 'staff')),
+    role TEXT NOT NULL DEFAULT 'customer'
+        CHECK (role IN ('owner', 'admin', 'customer')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

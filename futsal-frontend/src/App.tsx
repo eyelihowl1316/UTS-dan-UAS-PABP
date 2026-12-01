@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import Login from "./Login";
 import logo from "./assets/MJBCourt Logo.png";
-import type { AuthUser } from "./api";
+import type { AuthUser, AdminUser } from "./api";
 import { api } from "./api";
 import type {
   Booking,
@@ -23,6 +23,7 @@ type PageKey =
   | "payments"
   | "prices"
   | "reports"
+  | "admins"
   | "profile";
 type DialogKind = "field" | "booking" | "schedule" | "price";
 type EditableRecord = Field | OperatingSchedule | Booking | Price;
@@ -42,7 +43,8 @@ const navItems: { id: PageKey; label: string; icon: string; group: string }[] =
     { id: "payments", label: "Pembayaran", icon: "◈", group: "Pengelolaan" },
     { id: "prices", label: "Harga Sewa", icon: "Rp", group: "Pengelolaan" },
     { id: "reports", label: "Laporan", icon: "▥", group: "Lainnya" },
-    { id: "profile", label: "Profil Pengelola", icon: "◉", group: "Lainnya" },
+    { id: "profile", label: "Profil owner", icon: "◉", group: "Lainnya" },
+    { id: "admins", label: "Admin", icon: "⚙", group: "Lainnya" },
   ];
 
 const emptySummary: Summary = {
@@ -121,7 +123,15 @@ function App() {
       const token = localStorage.getItem("token");
       const raw = localStorage.getItem("user");
       if (!token || !raw) return null;
-      return JSON.parse(raw) as AuthUser;
+
+      const user = JSON.parse(raw) as AuthUser;
+      if (user.role !== "owner") {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        return null;
+      }
+
+      return user;
     }catch {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
@@ -129,6 +139,8 @@ function App() {
     }
   });
 
+  const [admins, setAdmins] = useState<AdminUser[]>([]);
+  const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "",});
   const [page, setPage] = useState<PageKey>(routeFromHash);
   const [fields, setFields] = useState<Field[]>([]);
   const [schedules, setSchedules] = useState<OperatingSchedule[]>([]);
@@ -228,26 +240,29 @@ function App() {
     setLoading(true);
     try {
       const [
-        fieldRows,
-        scheduleRows,
-        bookingRows,
-        paymentRows,
-        priceRows,
-        summaryRow,
-      ] = await Promise.all([
-        api.fields.list(),
-        api.schedules.list(),
-        api.bookings.list(),
-        api.payments.list(),
-        api.prices.list(),
-        api.summary(todayLocal()),
-      ]);
-      setFields(fieldRows);
-      setSchedules(scheduleRows);
-      setBookings(bookingRows);
-      setPayments(paymentRows);
-      setPrices(priceRows);
-      setSummary(summaryRow);
+  fieldRows,
+  scheduleRows,
+  bookingRows,
+  paymentRows,
+  priceRows,
+  summaryRow,
+  adminRows,
+] = await Promise.all([
+  api.fields.list(),
+  api.schedules.list(),
+  api.bookings.list(),
+  api.payments.list(),
+  api.prices.list(),
+  api.summary(todayLocal()),
+  api.admins.list(),
+]);
+setFields(fieldRows);
+setSchedules(scheduleRows);
+setBookings(bookingRows);
+setPayments(paymentRows);
+setPrices(priceRows);
+setSummary(summaryRow);
+setAdmins(adminRows);
     } catch (error) {
       setNotice(
         error instanceof Error
@@ -432,6 +447,27 @@ function App() {
     }
   }
 
+  
+  async function createAdmin(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+  await mutate(
+    () => api.admins.create(adminForm),
+    "Admin berhasil ditambahkan.",
+  );
+  setAdminForm({ name: "", email: "", password: "" });
+}
+
+function removeAdmin(id: number) {
+  setConfirmState({
+    title: "Hapus akun admin?",
+    message: "Admin ini tidak akan bisa login lagi.",
+    confirmLabel: "Ya, hapus",
+    danger: true,
+    onConfirm: () =>
+      void mutate(() => api.admins.remove(id), "Admin berhasil dihapus."),
+  });
+}
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = Object.fromEntries(
@@ -457,7 +493,7 @@ function App() {
   function logout() {
     setConfirmState({
       title: "Keluar dari akun?",
-      message: "Kamu harus logi lagi untuk mengakses panel pengelola",
+      message: "Kamu harus login lagi untuk mengakses panel pengelola",
       confirmLabel: "Ya, keluar",
       danger: true,
       onConfirm: dologout,
@@ -1054,6 +1090,92 @@ function App() {
             </section>
           </>
         );
+        case "admins":
+  return (
+    <>
+      <section className="panel">
+        <PanelHeading
+          title="Tambah admin"
+          subtitle="Akun ini dipakai staf di aplikasi desktop"
+        />
+        <form className="admin-form" onSubmit={(e) => void createAdmin(e)}>
+          <div className="form-grid">
+            <FormField label="Nama">
+              <input
+                required
+                name="name"
+                autoComplete="off"
+                value={adminForm.name}
+                onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+              />
+            </FormField>
+            <FormField label="Email">
+              <input
+                required
+                type="email"
+                name="email"
+                autoComplete="off"
+                value={adminForm.email}
+                onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+              />
+            </FormField>
+            <FormField label="Kata sandi (min. 8 karakter)">
+              <input
+                required
+                type="password"
+                minLength={8}
+                value={adminForm.password}
+                onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
+              />
+            </FormField>
+            <div className="form-actions">
+              <button className="button button-primary" type="submit">
+                Tambah admin <span>→</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <section className="panel">
+        <PanelHeading
+          title="Daftar admin"
+          subtitle={`${admins.length} akun admin`}
+        />
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>Dibuat</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {admins.map((admin) => (
+                <tr key={admin.id}>
+                  <td><strong>{admin.name}</strong></td>
+                  <td>{admin.email}</td>
+                  <td>{admin.created_at.slice(0, 10)}</td>
+                  <td>
+                    {actionButton(
+                      "Hapus",
+                      () => removeAdmin(admin.id),
+                      "button-danger-ghost",
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {!admins.length && (
+                <EmptyRow columns={4} text="Belum ada akun admin." />
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </>
+  );
       case "profile":
         return (
           <section className="panel profile-panel">
@@ -1160,7 +1282,7 @@ function App() {
           </div>
           <div>
             <strong>{profile.name}</strong>
-            <small>Administrator</small>
+            <small>Owner</small>
           </div>
           <span className="online-dot" />
         </a>
@@ -1391,7 +1513,8 @@ function pageSubtitle(page: PageKey) {
     payments: "Periksa transaksi dan status pembayaran pelanggan.",
     prices: "Atur tarif sewa berdasarkan hari dan jam bermain.",
     reports: "Lihat rekap pemesanan dan pendapatan tercatat.",
-    profile: "Kelola informasi akun administrator.",
+    profile: "Kelola informasi akun pengelola.",
+    admins: "Kelola akun admin yang memiliki akses ke sistem.",
   };
   return subtitles[page];
 }

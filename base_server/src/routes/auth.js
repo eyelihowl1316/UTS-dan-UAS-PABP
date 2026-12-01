@@ -44,11 +44,11 @@ router.post("/register", async (req, res) => {
 
         const hash = await bcrypt.hash(password, 10);
         const result = await dbRun(
-        "INSERT INTO users (name, email, password) VALUES (?, ?, ?)",
-        [name, email, hash],
+        "INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)",
+        [name, email, hash, "customer"],
         );
 
-        const user = { id: result.lastID, name, email, role: "admin" };
+        const user = { id: result.lastID, name, email, role: "customer" };
         return ok(res, 201, "Pendaftaran berhasil.", {
         token: signToken(user),
         user: publicUser(user),
