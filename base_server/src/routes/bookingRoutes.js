@@ -5,6 +5,7 @@ const router = express.Router();
 
 // Customer
 router.get('/me', authorize('customer'), controller.getMine);
+router.get('/availability', authorize('customer', 'admin', 'owner'), controller.getAvailability);
 router.patch('/:id/cancel', authorize('customer'), controller.cancelMine);
 
 // Customer dan admin/owner

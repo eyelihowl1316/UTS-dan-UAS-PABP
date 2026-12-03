@@ -280,16 +280,6 @@ const create = async (req, res) => {
       );
     }
 
-    const conflict = await bookingModel.findConflict({
-      field_id: booking.field_id,
-      booking_date: booking.booking_date,
-      start_time: booking.start_time,
-      end_time: booking.end_time,
-    });
-
-    if (conflict) {
-      return fail(res, 409, "Jadwal bentrok", conflictMessage(conflict));
-    }
 
     booking.total_amount = await calculateBookingPrice(
       field,
@@ -308,7 +298,11 @@ const create = async (req, res) => {
     booking.user_id = isCustomer ? req.user.id : null;
     booking.source = isCustomer ? "app" : "admin";
 
-    const created = await bookingModel.create(booking);
+    const { created, conflict } = await bookingModel.createIfAvailable(booking);
+
+    if (conflict) {
+      return fail(res, 409, "Jadwal bentrok", conflictMessage(conflict));
+    }
 
     await paymentModel.createForBooking(created);
 
@@ -529,13 +523,62 @@ const cancelMine = async (req, res) => {
   }
 };
 
+const getAvailability = async (req, res) => {
+  const fieldId = Number(req.query.field_id);
+  const date = req.query.date;
+
+  if (!Number.isInteger(fieldId) || fieldId < 1) {
+    return fail(res, 400, "field_id tidak valid");
+  }
+  if (!isDate(date)) {
+    return fail(res, 400, "date harus berformat YYYY-MM-DD");
+  }
+
+  try {
+    const field = await fieldModel.findById(fieldId);
+    if (!field) return fail(res, 404, "Lapangan tidak ditemukan");
+
+    // Cari jadwal operasional untuk hari itu (logika sama dengan validateFieldAvailability)
+    const [year, month, day] = date.split("-").map(Number);
+    const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const schedules = await scheduleModel.findAll();
+
+    const schedule = schedules.find((item) => {
+      const label = String(item.day_label).toLowerCase();
+      if (isWeekend) {
+        return label.includes("sabtu") || label.includes("minggu") || label.includes("weekend");
+      }
+      return label.includes("senin") || label.includes("jumat") || label.includes("weekday");
+    });
+
+    const isOpen = field.status === "Aktif" && schedule && schedule.status === "Buka";
+
+    const booked = isOpen ? await bookingModel.findBookedSlots(fieldId, date) : [];
+
+    success(res, 200, "Ketersediaan berhasil diambil", {
+      field_id: fieldId,
+      field_name: field.name,
+      date,
+      is_open: Boolean(isOpen),
+      open_time: isOpen ? schedule.open_time : null,
+      close_time: isOpen ? schedule.close_time : null,
+      booked,
+    });
+  } catch (error) {
+    errorResponse(res, error);
+  }
+};
+
 module.exports = {
   getAll,
   getById,
   getMine,
+  getAvailability,
   create,
   update,
   updateStatus,
   cancelMine,
   remove,
+
 };

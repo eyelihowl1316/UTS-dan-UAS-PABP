@@ -60,8 +60,46 @@ const create = async (booking) => {
   return findById(result.lastID);
 };
 
+let queue = Promise.resolve();
+
+const createIfAvailable = (booking) => {
+  const run = async () => {
+    await dbRun ("BEGIN IMMEDIATE");
+    try {
+      const conflict = await findConflict ({
+        field_id: booking.field_id,
+        booking_date: booking.booking_date,
+        start_time: booking.start_time,
+        end_time: booking.end_time,
+      });
+
+      if (conflict) {
+        await dbRun("ROLLBACK");
+        return { conflict};
+      }
+      const created = await create(booking);
+      await dbRun("COMMIT");
+      return { created };
+    } catch (error) {
+      await dbRun("ROLLBACK");
+      throw error;
+    }
+  };
+
+  const result = queue.then(run, run);
+  queue = result.catch(() => {});
+  return result;
+};
+
 const findByUser = (user_id) =>
   dbAll(`${select} WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time ASC`, [user_id]);
+
+const findBookedSlots = (field_id, booking_date) =>
+  dbAll(
+    `SELECT start_time, end_time FROM bookings
+     WHERE field_id = ? AND booking_date = ? AND status != 'Dibatalkan'`,
+    [field_id, booking_date],
+  );
 
 const update = async (id, booking) => {
   const current = await findById(id);
@@ -110,7 +148,9 @@ module.exports = {
   findById,
   findConflict,
   findByUser,
+  findBookedSlots,
   create,
+  createIfAvailable,
   update,
   updateStatuses,
   remove, 
