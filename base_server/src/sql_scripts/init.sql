@@ -30,6 +30,8 @@ CREATE TABLE IF NOT EXISTS bookings (
     total_amount INTEGER NOT NULL DEFAULT 0 CHECK (total_amount >= 0),
     status TEXT NOT NULL DEFAULT 'Menunggu' CHECK (status IN ('Menunggu', 'Dikonfirmasi', 'Dibatalkan')),
     payment_status TEXT NOT NULL DEFAULT 'Menunggu' CHECK (payment_status IN ('Menunggu', 'Lunas', 'Refund')),
+    user_id INTEGER REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    source TEXT NOT NULL DEFAULT 'admin' CHECK (source IN ('app', 'admin')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

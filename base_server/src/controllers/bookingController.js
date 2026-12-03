@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const fieldModel = require("../models/fieldModel");
 const bookingModel = require("../models/bookingModel");
 const paymentModel = require("../models/paymentModel");
+const { dbGet } = require("../middlewares_helpers/sqlite3_helpers");
 const {
   success,
   fail,
@@ -232,7 +233,17 @@ const getById = async (req, res) => {
 };
 
 const create = async (req, res) => {
-  const booking = validate(req.body);
+  const isCustomer = req.user.role === "customer";
+  let body = req.body;
+
+  if (isCustomer) {
+    // Nama diambil dari akun, bukan dari input customer
+    const user = await dbGet("SELECT name FROM users WHERE id = ?", [req.user.id]);
+    if (!user) return fail(res, 401, "Akun tidak ditemukan");
+    body = { ...req.body, customer: user.name };
+  }
+
+  const booking = validate(body);
 
   if (typeof booking === "string") {
     console.warn("BOOKING VALIDASI GAGAL:", booking, "| body:", req.body);
@@ -293,6 +304,9 @@ const create = async (req, res) => {
 
     booking.status = "Menunggu";
     booking.payment_status = "Menunggu";
+
+    booking.user_id = isCustomer ? req.user.id : null;
+    booking.source = isCustomer ? "app" : "admin";
 
     const created = await bookingModel.create(booking);
 
@@ -478,4 +492,50 @@ const remove = async (req, res) => {
   }
 };
 
-module.exports = { getAll, getById, create, update, updateStatus, remove };
+const getMine = async (req, res) => {
+  try {
+    const rows = await bookingModel.findByUser(req.user.id);
+    success(res, 200, "Booking Anda berhasil diambil", rows);
+  } catch (error) {
+    errorResponse(res, error);
+  }
+};
+
+const cancelMine = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return fail(res, 400, "ID booking tidak valid");
+  try {
+    const existing = await bookingModel.findById(id);
+
+    // Booking orang lain dijawab "tidak ditemukan", bukan "dilarang"
+    if (!existing || existing.user_id !== req.user.id) {
+      return fail(res, 404, "Booking tidak ditemukan");
+    }
+    if (existing.status === "Dibatalkan") {
+      return fail(res, 400, "Booking sudah dibatalkan");
+    }
+    if (existing.payment_status !== "Menunggu") {
+      return fail(res, 400, "Booking yang sudah dibayar tidak bisa dibatalkan sendiri. Hubungi admin.");
+    }
+    const pastError = validateNotInPast(existing.booking_date, existing.start_time);
+    if (pastError) {
+      return fail(res, 400, "Jadwal sudah lewat dan tidak bisa dibatalkan", pastError);
+    }
+
+    const updated = await bookingModel.updateStatuses(id, { status: "Dibatalkan" });
+    success(res, 200, "Booking berhasil dibatalkan", updated);
+  } catch (error) {
+    errorResponse(res, error);
+  }
+};
+
+module.exports = {
+  getAll,
+  getById,
+  getMine,
+  create,
+  update,
+  updateStatus,
+  cancelMine,
+  remove,
+};

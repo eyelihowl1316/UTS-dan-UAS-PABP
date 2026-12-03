@@ -24,9 +24,15 @@ function authMiddleware(req, res, next) {
 
     next();
   } catch (error) {
+    console.warn("AUTH GAGAL:", error.message, "-", error.name);
+
+    const message = 
+    error.name === "TokenExpiredError"
+      ? "Token sudah kedaluwarsa." : "Token tidak valid.";
+
     return res.status(401).json({
       success: false,
-      message: "Token tidak valid atau sudah kedaluwarsa.",
+      message,
       data: null,
     });
   }

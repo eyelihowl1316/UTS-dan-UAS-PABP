@@ -11,10 +11,7 @@ const findAll = () =>
   dbAll(`${select} ORDER BY b.booking_date DESC, b.start_time ASC`);
 const findById = (id) => dbGet(`${select} WHERE b.id = ?`, [id]);
 
-// Mencari booking lain yang bentrok pada lapangan + tanggal yang sama.
-// Dua jam dianggap bentrok jika: start_lama < end_baru DAN end_lama > start_baru.
-// Booking berstatus "Dibatalkan" tidak dihitung.
-// excludeId dipakai saat update/ubah status, supaya booking tidak bentrok dengan dirinya sendiri.
+
 const findConflict = ({
   field_id,
   booking_date,
@@ -43,8 +40,8 @@ const create = async (booking) => {
   const result = await dbRun(
     `INSERT INTO bookings
       (booking_code, customer, phone, field_id, booking_date, start_time, end_time,
-       total_amount, status, payment_status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       total_amount, status, payment_status, user_id, source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       booking.booking_code,
       booking.customer,
@@ -56,10 +53,15 @@ const create = async (booking) => {
       booking.total_amount,
       booking.status || "Menunggu",
       booking.payment_status || "Menunggu",
+      booking.user_id || null,
+      booking.source || "admin",
     ],
   );
   return findById(result.lastID);
 };
+
+const findByUser = (user_id) =>
+  dbAll(`${select} WHERE b.user_id = ? ORDER BY b.booking_date DESC, b.start_time ASC`, [user_id]);
 
 const update = async (id, booking) => {
   const current = await findById(id);
@@ -107,8 +109,9 @@ module.exports = {
   findAll,
   findById,
   findConflict,
+  findByUser,
   create,
   update,
   updateStatuses,
-  remove,
+  remove, 
 };
