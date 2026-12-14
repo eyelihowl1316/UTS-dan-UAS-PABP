@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "futsal-mobile",
+    "slug": "futsal-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MJB Court memerlukan akses galeri untuk mengunggah bukti pembayaran.",
+          "cameraPermission": "MJB Court memerlukan akses kamera untuk memotret bukti pembayaran.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}
