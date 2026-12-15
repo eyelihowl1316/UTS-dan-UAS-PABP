@@ -90,6 +90,5 @@ const rejectProof = async (req, res) => {
     errorResponse(res, error);
   }
 };
-s
 module.exports = { getAll, getById, updateStatus, rejectProof };
 
