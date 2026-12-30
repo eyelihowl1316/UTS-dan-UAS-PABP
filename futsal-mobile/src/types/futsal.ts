@@ -5,6 +5,7 @@ export interface AuthUser {
   email: string;
   phone?: string;
   role: UserRole;
+  profile_image?: string | null;
 }
 export interface Field {
   id: number;

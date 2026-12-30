@@ -114,13 +114,41 @@ export const api = {
   },
   profile: {
     get: () => request<AuthUser>(client.get("/api/profile")),
+
     update: (payload: { name: string; email: string; phone: string }) =>
       request<AuthUser>(client.put("/api/profile", payload)),
-    changePassword: (current_password: string, new_password: string) =>
-      request<null>(
-        client.put("/api/profile/password", { current_password, new_password }),
-      ),
-  },
+
+    // Upload foto profil
+    uploadPhoto: (photo: {
+      uri: string;
+      name: string;
+      type: string;
+    }) => {
+      const formData = new FormData();
+
+      formData.append("photo", {
+        uri: photo.uri,
+        name: photo.name,
+        type: photo.type,
+      } as any);
+
+      return request<{ profile_image: string }>(
+        client.put("/api/profile/photo", formData, {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }),
+      );
+    },
+
+  changePassword: (current_password: string, new_password: string) =>
+    request<null>(
+      client.put("/api/profile/password", {
+        current_password,
+        new_password,
+      }),
+    ),
+},
 };
 export function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "Terjadi kesalahan.";
