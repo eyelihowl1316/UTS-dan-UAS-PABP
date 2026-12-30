@@ -1,0 +1,80 @@
+.rj-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 35, 26, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.rj-card {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: 18px;
+  background: #fff;
+  color: #17261f;
+  box-shadow: 0 24px 60px rgba(8, 30, 22, 0.3);
+  animation: rj-in 0.18s ease-out;
+}
+.rj-head { padding: 20px 24px; background: #12372a; color: #fff; }
+.rj-head h2 { margin: 0; font-size: 18px; color: inherit; }
+.rj-head p { margin: 4px 0 0; font-size: 13px; color: #b9d8c9; }
+.rj-body { padding: 20px 24px 24px; }
+.rj-slip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 2px dashed #d5e2dc;
+}
+.rj-slip small { display: block; color: #6c7d75; }
+.rj-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.rj-chips button {
+  padding: 7px 12px;
+  border: 1px solid #d5e2dc;
+  border-radius: 999px;
+  background: #fff;
+  color: #31463c;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.rj-chips button[aria-pressed="true"] {
+  border-color: #16835c;
+  background: #e7f5ee;
+  color: #0f6445;
+}
+.rj-field { display: block; }
+.rj-field span { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.rj-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #d5e2dc;
+  border-radius: 10px;
+  background: #f8faf9;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.rj-field small { display: block; text-align: right; color: #6c7d75; }
+.rj-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.rj-actions button {
+  padding: 10px 18px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rj-cancel { border: 1px solid #d5e2dc; background: #fff; color: #31463c; }
+.rj-submit { border: 1px solid #c4373c; background: #c4373c; color: #fff; }
+.rj-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+.rj-card button:focus-visible,
+.rj-card textarea:focus-visible { outline: 2px solid #16835c; outline-offset: 2px; }
+@keyframes rj-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .rj-card { animation: none; } }

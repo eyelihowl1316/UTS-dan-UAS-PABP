@@ -3,9 +3,20 @@ import { Alert, SafeAreaView, ScrollView, Text, View } from "react-native";
 import { api, errorMessage } from "../api/client";
 import type { Booking } from "../types/futsal";
 import { Button, C, PageTitle, styles } from "../components/ui";
+import { useAutoRefresh } from "../hooks/useAutoRefresh";
+
 export default function DetailMyBookScreen({ route, navigation }: any) {
-  const booking: Booking = route.params.booking;
+  const [booking, setBooking] = useState<Booking>(route.params.booking);
   const [busy, setBusy] = useState(false);
+
+  // Ambil data terbaru dari server
+  const load = async () => {
+    const list = await api.bookings.mine();
+    const latest = list.find((item) => item.id === booking.id);
+    if (latest) setBooking(latest);
+  };
+  useAutoRefresh(load);
+
   const start = new Date(
     `${booking.booking_date}T${booking.start_time}:00`,
   ).getTime();
@@ -104,18 +115,12 @@ export default function DetailMyBookScreen({ route, navigation }: any) {
         {booking.status === "Menunggu" &&
           booking.payment_method === "Transfer Bank" && (
             <Button
-              title="Lanjutkan Pembayaran"
-              onPress={() => navigation.navigate("Payment", { booking })}
+              title={busy ? "Memproses..." : "Batalkan Pemesanan"}
+              secondary
+              onPress={cancel}
+              disabled={busy}
             />
           )}
-        {canCancel && (
-          <Button
-            title={busy ? "Memproses..." : "Batalkan Pemesanan"}
-            secondary
-            onPress={cancel}
-            disabled={busy}
-          />
-        )}
         <Text
           style={{
             color: C.muted,

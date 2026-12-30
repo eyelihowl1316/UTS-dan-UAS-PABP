@@ -13,6 +13,8 @@ import type {
   Profile,
   Summary,
 } from "./types";
+import RejectDialog from "./Rejectdialog.tsx"
+import Buktipayment from "./Buktipayment.tsx";
 import "./App.css";
 
 type PageKey =
@@ -118,6 +120,8 @@ function Status({ children }: { children: string }) {
 }
 
 function App() {
+  const [rejectPayment, setRejectPayment] =useState<Payment | null>(null);
+  const [buktiPayment, setbuktiPayment] = useState<Payment | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
     try {
       const token = localStorage.getItem("token");
@@ -941,7 +945,10 @@ function removeAdmin(id: number) {
                         <td>{money(payment.amount)}</td>
                         <td>
                           {payment.proof_uri ? (
-                            <a href={payment.proof_uri} target="_blank" rel="noreferrer">Lihat bukti</a>
+                            <button type="button" className="link-bukti"
+                            onClick={() => setbuktiPayment(payment)}>
+                              Lihat bukti
+                            </button>
                           ) : payment.rejection_reason ? (
                             <small>Ditolak: {payment.rejection_reason}</small>
                           ) : (
@@ -971,15 +978,7 @@ function removeAdmin(id: number) {
                               payment.status === "Menunggu" &&
                               actionButton(
                                 "Tolak bukti",
-                                () => {
-                                  const reason = window.prompt("Alasan penolakan bukti pembayaran:");
-                                  if (reason?.trim()) {
-                                    void mutate(
-                                      () => api.payments.rejectProof(payment.id, reason.trim()),
-                                      "Bukti ditolak. Pelanggan dapat mengunggah ulang sebelum tenggat.",
-                                    );
-                                  }
-                                },
+                                () => setRejectPayment(payment),
                                 "button-danger-ghost",
                               )}
                             {payment.status !== "Refund" &&
@@ -1513,6 +1512,29 @@ function removeAdmin(id: number) {
           )}
         </div>
       </main>
+      {buktiPayment?.proof_uri && (
+        <Buktipayment
+          src={buktiPayment.proof_uri}
+          title={`Bukti transfer ${buktiPayment.customer}`}
+          onClose={() => setbuktiPayment(null)}
+        />
+      )}
+
+      {rejectPayment && (
+        <RejectDialog
+          customer={rejectPayment.customer}
+          code={rejectPayment.transaction_code}
+          amount={money(rejectPayment.amount)}
+          onCancel={() => setRejectPayment(null)}
+          onSubmit={(reason) => {
+            void mutate(
+              () => api.payments.rejectProof(rejectPayment.id, reason),
+              "Bukti ditolak. Pelanggan dapat mengunggah ulang sebelum tenggat.",
+            );
+            setRejectPayment(null);
+          }}
+  />
+)}
       {dialog && (
         <FormDialog
           kind={dialog.kind}

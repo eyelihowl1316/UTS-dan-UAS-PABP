@@ -1,4 +1,8 @@
-require("dotenv").config();
+const path = require("path");
+require("dotenv").config({
+  path: path.join(__dirname, ".env"),
+});
+
 
 const express = require("express");
 const cors = require("cors");
@@ -66,6 +70,7 @@ app.use("/api/profile", authMiddleware, profileRoutes);
 app.use("/api/auth", require("./src/routes/auth"));
 app.use("/api/customer-payments", authMiddleware, require("./src/routes/customerPaymentRoutes"));
 app.use("/api/owner", authMiddleware, ownerRoutes);
+app.use("/api/auth", require("./src/routes/passwordReset")); 
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: "Endpoint tidak ditemukan" });

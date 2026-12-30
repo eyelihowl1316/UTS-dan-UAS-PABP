@@ -13,7 +13,7 @@ import type {
 
 // Android emulator: gunakan 10.0.2.2. HP fisik: ganti dengan IPv4 komputer di jaringan Wi-Fi yang sama.
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || "http://172.20.10.2:3000";
+  process.env.EXPO_PUBLIC_API_BASE_URL || "http://192.168.100.116:3000";
 export const client = axios.create({
   baseURL: API_BASE_URL,
   timeout: 60000,
@@ -57,7 +57,7 @@ export const api = {
     request<{ server_time: string }>(
       client.get("/api/time"),
     ),
-  auth: {
+    auth: {
     login: (email: string, password: string) =>
       request<{ token: string; user: AuthUser }>(
         client.post("/api/auth/login", { email, password }),
@@ -70,6 +70,12 @@ export const api = {
     }) =>
       request<{ token: string; user: AuthUser }>(
         client.post("/api/auth/register", payload),
+      ),
+    forgot: (email: string) =>
+      request<null>(client.post("/api/auth/forgot-password", { email })),
+    reset: (email: string, code: string, password: string) =>
+      request<null>(
+        client.post("/api/auth/reset-password", { email, code, password }),
       ),
   },
   fields: { list: () => request<Field[]>(client.get("/api/fields")) },

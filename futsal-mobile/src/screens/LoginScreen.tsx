@@ -57,6 +57,13 @@ export default function LoginScreen({ navigation }: any) {
           onPress={submit}
           disabled={busy}
         />
+
+        <Text
+          onPress={() => navigation.navigate("ForgotPassword")}
+          style={{ textAlign: "right", marginVertical: 10, fontWeight: "700" }}
+        >
+          Lupa password?
+        </Text>
         <TouchableOpacity
           onPress={() => navigation.navigate("Register")}
           style={{ padding: 18, alignItems: "center" }}
