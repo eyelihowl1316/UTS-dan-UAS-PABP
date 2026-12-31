@@ -24,7 +24,14 @@ function ok(res, status, message, data) {
 }
 
 function publicUser(user) {
-  return { id: user.id, name: user.name, email: user.email, phone: user.phone || '', role: user.role };
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone || '',
+    role: user.role,
+    profile_image: user.profile_image || null,
+  };
 }
 
 // POST /api/auth/register
